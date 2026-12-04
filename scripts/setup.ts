@@ -5,8 +5,8 @@ import fs from "fs";
 // Sharkord's main branch that day. Move them together with SHARKORD_REF in Shiver's
 // scripts/check-sharkord.py (docs/standards.md, "Contracts between the repos").
 const repos: [name: string, ref: string, packages: string[]][] = [
-  // Sharkord's v0.0.30 release
-  ["sharkord", "230a74b4034b6d6d35b28ab28c6678cb37a24d01", ["packages/plugin-sdk", "packages/ui"]],
+  // Sharkord's v0.0.33 release
+  ["sharkord", "95fb76101d0cdd572b87f0e45fe09e50e9e581dd", ["packages/plugin-sdk", "packages/ui"]],
   // the builder has no releases: the commit last built with
   ["plugin-builder", "01ecf2936298aeffdc0af368b741e39e091149d4", ["."]],
 ];

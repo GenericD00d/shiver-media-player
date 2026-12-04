@@ -2,6 +2,13 @@
 
 Entries up to 0.0.6 were reconstructed from the commit history on 2026-11-13.
 
+## Unreleased
+
+### Changed
+
+- Built and tested against Sharkord 0.0.33's plugin SDK (`scripts/setup.ts`). The SDK is still
+  version 2 and only gained features, so 0.0.9 keeps working on 0.0.30 to 0.0.33.
+
 ## 0.0.9 (2026-11-14)
 
 ### Fixed
