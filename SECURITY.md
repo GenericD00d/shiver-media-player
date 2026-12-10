@@ -66,6 +66,11 @@ enforce each line, and their tests, are in [AGENTS.md](AGENTS.md#rules-that-must
   can't answer differently. With the admin's proxy set, it goes on through that proxy to the
   checked address. It wants a password made on each load, so other programs on the server can't
   use it as a way in. If it can't start, playback fails rather than run without it.
+- **yt-dlp starts clean.** It gets `--ignore-config` and `--no-plugin-dirs`, so no config file or
+  Python plugin in the user's or the system's folders changes what it does, a cache folder inside
+  the plugin's `bin`, and an environment of its own: `PATH`, the locale, what Windows needs to start
+  a program, and `HOME` set to that cache folder (`ytDlpEnv`). Secrets set for Sharkord don't reach
+  it.
 - **The binaries are pinned.** yt-dlp is a fixed stable release, its hashes taken from that
   release's own `SHA2-256SUMS`. ffmpeg is a fixed release of `diogomartino/plugin-binaries`, the
   builds Sharkord's own plugins use, which publishes no checksums: its hashes were taken from a
