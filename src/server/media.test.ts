@@ -72,22 +72,26 @@ test("probing a direct file reads its real tracks and length", () => {
   expect(parseProbe("  Duration: N/A\n").durationSec).toBeNull();
 });
 
-test("yt-dlp solves YouTube's challenge with the running executable as bun, unless falling back", () => {
+test("yt-dlp solves YouTube's challenge in the pinned Deno only, and in nothing without it", () => {
   const opts = { maxHeight: 720, guard: "http://shiver:x@127.0.0.1:1" };
   const runtime = (args: string[]) => args[args.indexOf("--js-runtimes") + 1];
+  const args = ytDlpArgs("https://y", { ...opts, jsRuntime: "/data/bin/deno" });
 
-  expect(runtime(ytDlpArgs("https://y", opts))).toBe(`bun:${process.execPath}`);
+  expect(runtime(args)).toBe("deno:/data/bin/deno");
+  // cleared first, so no other runtime on the server is ever picked
+  expect(args.indexOf("--no-js-runtimes")).toBeLessThan(args.indexOf("--js-runtimes"));
+  expect(args.join(" ")).not.toContain("bun");
   // a Windows path keeps its drive letter: yt-dlp splits RUNTIME:PATH at the first colon
-  expect(runtime(ytDlpArgs("https://y", { ...opts, jsRuntime: "C:\Sharkord\sharkord.exe" }))).toBe("bun:C:\Sharkord\sharkord.exe");
+  expect(runtime(ytDlpArgs("https://y", { ...opts, jsRuntime: "C:\data\bin\deno.exe" }))).toBe("deno:C:\data\bin\deno.exe");
 
-  const fallback = ytDlpArgs("https://y", { ...opts, fallback: true });
-
-  expect(fallback).toContain("--no-js-runtimes");
-  expect(fallback).not.toContain("--js-runtimes");
+  for (const none of [ytDlpArgs("https://y", opts), ytDlpArgs("https://y", { ...opts, jsRuntime: "/data/bin/deno", fallback: true })]) {
+    expect(none).toContain("--no-js-runtimes");
+    expect(none).not.toContain("--js-runtimes");
+  }
 });
 
 test("yt-dlp ignores config files and plugin folders, and caches in the plugin's folder", () => {
-  const opts = { maxHeight: 720, guard: "http://shiver:x@127.0.0.1:1", cacheDir: "/data/bin/cache" };
+  const opts = { maxHeight: 720, guard: "http://shiver:x@127.0.0.1:1", cacheDir: "/data/bin/cache", jsRuntime: "/data/bin/deno" };
 
   for (const args of [ytDlpArgs("https://y", opts), ytDlpArgs("https://y", { ...opts, fallback: true })]) {
     const end = args.indexOf("--");
@@ -116,8 +120,7 @@ test("yt-dlp gets only the environment it needs", () => {
     HTTP_PROXY: "http://proxy",
   });
 
-  expect(Object.keys(env).sort()).toEqual(["BUN_BE_BUN", "HOME", "LANG", "PATH", "Path", "SystemRoot", "TEMP"]);
-  expect(env.BUN_BE_BUN).toBe("1");
+  expect(Object.keys(env).sort()).toEqual(["HOME", "LANG", "PATH", "Path", "SystemRoot", "TEMP"]);
   expect(env.HOME).toBe("/data/bin/cache");
 });
 

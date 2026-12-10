@@ -36,6 +36,7 @@ enforce each line, and their tests, are in [AGENTS.md](AGENTS.md#rules-that-must
 | Where those requests go | The server's network | Every request goes through the guard (`src/server/proxy.ts`), which resolves each name once, refuses it unless every address is public, and connects only to the address it checked; it wants a password made on each load |
 | The binaries it downloads | First load, and `/shiver-update-yt-dlp` | Pinned to a release and a SHA-256 each, checked before anything is written or run; an update must match its release's `SHA2-256SUMS` |
 | Members controlling playback | The actions | `JOIN_VOICE_CHANNELS`, which the owner can narrow per role; the update command needs `MANAGE_PLUGINS`; a server-wide cap on simultaneous streams and a per-member rate on plays |
+| YouTube's challenge script, which yt-dlp runs to unlock seeking | yt-dlp's JavaScript runtime | The pinned Deno, which yt-dlp starts with no file, network or environment permissions; no other runtime is enabled (`--no-js-runtimes` first) |
 | Titles the linked sites report | The player, for every viewer | Invisible and direction-changing marks dropped, controls turned into spaces, capped |
 
 ## In scope
@@ -66,6 +67,10 @@ enforce each line, and their tests, are in [AGENTS.md](AGENTS.md#rules-that-must
   can't answer differently. With the admin's proxy set, it goes on through that proxy to the
   checked address. It wants a password made on each load, so other programs on the server can't
   use it as a way in. If it can't start, playback fails rather than run without it.
+- **YouTube's JavaScript runs in a sandbox.** To unlock seeking, yt-dlp runs YouTube's player
+  code and its own solver. It runs them in a pinned Deno, started by yt-dlp with no `--allow-*`
+  permissions, so the script can't read the server's files, reach the network or read the
+  environment. Bun, which Sharkord is built on, has no such sandbox, so it isn't used.
 - **yt-dlp starts clean.** It gets `--ignore-config` and `--no-plugin-dirs`, so no config file or
   Python plugin in the user's or the system's folders changes what it does, a cache folder inside
   the plugin's `bin`, and an environment of its own: `PATH`, the locale, what Windows needs to start
