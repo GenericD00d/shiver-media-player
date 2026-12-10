@@ -4,6 +4,12 @@ Entries up to 0.0.6 were reconstructed from the commit history on 2026-11-13.
 
 ## Unreleased
 
+### Fixed
+
+- yt-dlp is now 2026.12.06. The pinned 2026.10.26 could no longer solve YouTube's challenge, so
+  YouTube links played but couldn't seek or resume. Servers that ran `/shiver-update-yt-dlp` since
+  already have a newer one.
+
 ### Changed
 
 - Built and tested against Sharkord 0.0.33's plugin SDK (`scripts/setup.ts`). The SDK is still

@@ -71,9 +71,10 @@ pins is in RELEASING.md. Checking yt-dlp's signature on `SHA2-256SUMS` is left f
 
 ## Open items
 
-- yt-dlp 2026.10.26 warns that Bun 1.4.4 (Sharkord 0.0.31's) is newer than the last Bun it supports,
-  1.3.14. YouTube still played and seeked on a test server with it. If YouTube starts refusing,
-  check that warning first, and whether a newer yt-dlp supports the newer Bun.
+- yt-dlp warns that Bun 1.4 (Sharkord's) is newer than the last Bun it supports, 1.3.14. On
+  2026-12-10, 2026.10.26 could no longer solve YouTube's challenge with Bun or Deno, and 2026.12.06
+  solved it with both, Bun's warning aside, so the pin moved to 2026.12.06. Running the challenge in
+  Deno instead of Bun removes the warning.
 - Sharkord's client can miss a swap when two arrive close together: it logs "skipped, consume
   already in progress" and keeps the producer that was just closed, so that viewer's picture stops
   until the next seek, pause or rejoin. Seen once on a test server with seeks a few seconds apart.
