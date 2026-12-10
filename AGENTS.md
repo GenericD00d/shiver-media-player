@@ -73,6 +73,7 @@ SECURITY.md explains why each one matters.
 | Addresses on the server's own network are refused by `isPrivateAddress`, which keeps the companion plugin's test vectors | `src/server/addresses.ts` | `src/server/addresses.test.ts` |
 | Every request yt-dlp and ffmpeg make goes through the guard, which connects only to public addresses | `startGuard` in `src/server/proxy.ts`; `ytDlpArgs` and `sourceArgs` in `src/server/media.ts`; `startAt` in `src/server/index.ts` | `src/server/proxy.test.ts` |
 | Downloaded binaries are pinned to a version and SHA-256, and checked before they run | `DOWNLOADS`, `download` and `latestYtDlpPin` in `src/server/media.ts` | `src/server/binaries.test.ts` |
+| yt-dlp runs JavaScript only in the pinned Deno, with every other runtime cleared; it reads no config files or plugin folders, and gets only the environment it needs | `ytDlpArgs` and `ytDlpEnv` in `src/server/media.ts` | `src/server/media.test.ts` |
 
 ## Conventions
 

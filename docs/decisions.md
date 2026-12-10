@@ -69,6 +69,26 @@ ffmpeg's are trust on first use, since its releases publish none. `/shiver-updat
 the latest stable yt-dlp only when that release's `SHA2-256SUMS` has a matching line. Bumping the
 pins is in RELEASING.md. Checking yt-dlp's signature on `SHA2-256SUMS` is left for later.
 
+## 2026-12-10: YouTube's challenge runs in Deno, at the owner's request
+
+**Why:** a review found that yt-dlp ran YouTube's challenge script in the Sharkord executable acting
+as `bun`. Bun has no sandbox, so that code ran as the server's user, with its files, database and
+network outside the guard. It's YouTube's player code and yt-dlp's solver, and changes without
+notice. yt-dlp's own Bun runner says "No sandboxing options available".
+
+**What:** at the owner's choice (Deno, not Bun with the risk documented), the plugin downloads Deno
+2.9.8, pinned by SHA-256 like yt-dlp and ffmpeg, and gives yt-dlp `--no-js-runtimes --js-runtimes
+deno:<path>`. yt-dlp 2026.10.26 runs Deno with `--no-prompt --no-remote --no-npm` and no `--allow-*`
+flag (`yt_dlp/extractor/youtube/jsc/_builtin/deno.py`), so the script gets no file, network or
+environment access. Deno's releases are zips, which `Bun.Archive` can't read, so `unzipEntry` takes
+the one file out; it only sees bytes whose hash already matched. Without Deno, a video still plays
+but YouTube's links can't seek.
+
+**Checked:** on Windows on 2026-12-10, yt-dlp 2026.12.06 with Deno 2.9.8 solved YouTube's challenge
+with no warnings. The pinned yt-dlp 2026.10.26 failed the same challenge with Deno and with Bun
+alike ("a.addOnDisposeCallback is not a function"), so that release is out of date with YouTube's
+player, not with Deno.
+
 ## Open items
 
 - yt-dlp 2026.10.26 warns that Bun 1.4.4 (Sharkord 0.0.31's) is newer than the last Bun it supports,
