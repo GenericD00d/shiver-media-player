@@ -34,21 +34,21 @@ type TPin = { url: string; sha256: string };
  * download) publishes no checksums, so its hashes are trust on first use: taken from a download
  * on the day they were pinned (SECURITY.md).
  */
-const YT_DLP = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/";
+const YT_DLP = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/";
 const FFMPEG = "https://github.com/diogomartino/plugin-binaries/releases/download/0.0.1/";
 
 const DOWNLOADS: Record<string, Record<TBinary, TPin>> = {
   linux_x64: {
     ffmpeg: { url: `${FFMPEG}ffmpeg-linux-x64.tar.gz`, sha256: "da7f697fc9eaf4c878d4fc7d2dde589538b6856467aa81890afaab0a28114b42" },
-    "yt-dlp": { url: `${YT_DLP}yt-dlp_linux`, sha256: "767ba9dce7052aa196f8b12652f433d76de128ba168966fa84b6394d5e6c6795" },
+    "yt-dlp": { url: `${YT_DLP}yt-dlp_linux`, sha256: "babeaad74de6d6457ea026b3934fff8de57e0d65a353d93895957af07c427046" },
   },
   linux_arm64: {
     ffmpeg: { url: `${FFMPEG}ffmpeg-linux-arm64.tar.gz`, sha256: "4fc0b07bf69dbaf189eb6f952601a80c2eaa48556e27119a1c5d04defc79c827" },
-    "yt-dlp": { url: `${YT_DLP}yt-dlp_linux_aarch64`, sha256: "e87e9533e89fe5889abaa21f5114dfe7756d6aa6219b83551add04d48b18e483" },
+    "yt-dlp": { url: `${YT_DLP}yt-dlp_linux_aarch64`, sha256: "08f4e51c5b8ed97db1a9ee4b0a30d4865472223f8ebb8684dc343f726e2cac31" },
   },
   win32_x64: {
     ffmpeg: { url: `${FFMPEG}ffmpeg-win64.tar.gz`, sha256: "9099d52959ca4d62162551767856bd81c7dd881a29fa91e6d7ac9d955a6cd4c4" },
-    "yt-dlp": { url: `${YT_DLP}yt-dlp.exe`, sha256: "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d" },
+    "yt-dlp": { url: `${YT_DLP}yt-dlp.exe`, sha256: "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5" },
   },
 };
 
