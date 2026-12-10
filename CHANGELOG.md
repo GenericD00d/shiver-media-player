@@ -4,6 +4,12 @@ Entries up to 0.0.6 were reconstructed from the commit history on 2026-11-13.
 
 ## Unreleased
 
+### Security
+
+- yt-dlp no longer reads config files or Python plugins from the server's folders, keeps its cache
+  in the plugin's `bin` folder, and starts with only the environment it needs, so secrets set for
+  Sharkord don't reach it.
+
 ### Changed
 
 - Built and tested against Sharkord 0.0.33's plugin SDK (`scripts/setup.ts`). The SDK is still
