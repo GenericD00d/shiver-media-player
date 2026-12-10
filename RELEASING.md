@@ -10,6 +10,10 @@ plugin's archive and its checksum to a GitHub release. The server manager instal
 - Turn `## Unreleased` in CHANGELOG.md into `## <version> (<YYYY-MM-DD>)`.
 - `python3 scripts/check-version.py` fails when the two versions disagree, or the changelog has no
   entry for the version. CI runs it.
+- **A published version is never deleted or replaced.** A bad release is fixed by the next version.
+  Checksums only prove a download matches its own release, so "same version, same bytes" is the one
+  guarantee left; reusing a number breaks it. A tag ruleset on `v*` (Settings, Rules) blocks
+  deleting or moving a release tag.
 
 ## Keys
 
