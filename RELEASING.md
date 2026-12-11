@@ -13,10 +13,11 @@ plugin's archive and its checksum to a GitHub release. The server manager instal
 
 ## Keys
 
-**There is no signing key yet.** A release's archive is checked against the checksum in its
-`<version>.json`, published in the same release. That proves the download is intact, not who made
-it. Signing releases with a key that never leaves the owner's machine is planned across the Shiver
-repos (see the manager's RELEASING.md).
+**Every release's `<version>.json` is signed with the Shiver key**: the minisign key Shiver's desktop
+updater checks, kept on the owner's machine with two backups (Shiver's
+[RELEASING.md](https://github.com/GenericD00d/Shiver/blob/main/RELEASING.md#keys)). The server
+manager refuses to install a release without `<version>.json.minisig`, or with one from another key,
+so a stolen GitHub token can publish a release but not one any manager installs.
 
 Publishing needs a GitHub token that can create releases on this repo, in `GITHUB_TOKEN` in `.env`.
 
@@ -49,7 +50,17 @@ and a SHA-256 for each of `linux_x64`, `linux_arm64` and `win32_x64`.
 bun run publish   # builds, then creates the release: shiver-media-player-<version>.tar.gz and <version>.json
 ```
 
-Nothing is signed yet (see [Keys](#keys)). The archive's name, and the checksum file beside it, are
+Then sign `<version>.json` and add the signature to the release. Until then, managers refuse the
+release. From Shiver's `desktop/` folder, with the key as Shiver's RELEASING.md describes:
+
+```bash
+gh release download v<version> -R GenericD00d/shiver-media-player -p '<version>.json'
+bun x tauri signer sign -f /path/to/shiver.key <version>.json   # writes <version>.json.sig
+mv <version>.json.sig <version>.json.minisig
+gh release upload v<version> -R GenericD00d/shiver-media-player <version>.json.minisig
+```
+
+The archive's name, the checksum file beside it and its signature are
 a contract with the server manager's `plugins.json`
 ([docs/standards.md](docs/standards.md#contracts-between-the-repos)).
 
@@ -70,6 +81,6 @@ Then install it on a test server, with the manager or by hand, and play a link.
 ## If a key is lost or leaked
 
 - **The GitHub token**: revoke it on GitHub and make a new one. Anyone holding it could publish a
-  release the manager would offer; delete any release you didn't make, and say so publicly.
-- **Once there is a signing key**, it needs two backups kept apart, as Shiver's RELEASING.md
-  describes.
+  release, but no manager installs one without the Shiver key's signature.
+- **The signing key**: see Shiver's RELEASING.md. Replacing it takes a manager release with the new
+  public key.
