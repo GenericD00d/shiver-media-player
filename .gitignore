@@ -36,3 +36,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # cloned Sharkord repos (bun run setup)
 .repos
+
+# where the signing key is on the owner's machine; never committed
+KEYS.local.md

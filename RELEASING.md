@@ -19,6 +19,8 @@ updater checks, kept on the owner's machine with two backups (Shiver's
 manager refuses to install a release without `<version>.json.minisig`, or with one from another key,
 so a stolen GitHub token can publish a release but not one any manager installs.
 
+Where it is on the owner's machine is in `KEYS.local.md`, which is git-ignored: a map with no key material, kept only in the owner's checkout.
+
 Publishing needs a GitHub token that can create releases on this repo, in `GITHUB_TOKEN` in `.env`.
 
 ## Building
