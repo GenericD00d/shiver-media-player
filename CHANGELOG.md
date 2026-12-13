@@ -4,21 +4,26 @@ Entries up to 0.0.6 were reconstructed from the commit history on 2026-11-13.
 
 ## Unreleased
 
+### Changed
+
+- Built and tested against Sharkord 0.0.33's plugin SDK (`scripts/setup.ts`). The SDK is still
+  version 2 and only gained features, so 0.0.9 keeps working on 0.0.30 to 0.0.33.
+
+### Fixed
+
+- yt-dlp is now 2026.12.06. The pinned 2026.10.26 could no longer solve YouTube's challenge, so
+  YouTube links played but couldn't seek or resume. Servers that ran `/shiver-update-yt-dlp` since
+  already have a newer one.
+
 ### Security
 
 - YouTube's challenge script, which yt-dlp runs so videos can seek, now runs in a pinned Deno with no
   access to the server's files, network or environment, instead of the Sharkord executable acting
   as Bun, which has no sandbox. The plugin downloads Deno 2.9.8 on first load, checked against its
   SHA-256 like yt-dlp and ffmpeg.
-
 - yt-dlp no longer reads config files or Python plugins from the server's folders, keeps its cache
   in the plugin's `bin` folder, and starts with only the environment it needs, so secrets set for
   Sharkord don't reach it.
-
-### Changed
-
-- Built and tested against Sharkord 0.0.33's plugin SDK (`scripts/setup.ts`). The SDK is still
-  version 2 and only gained features, so 0.0.9 keeps working on 0.0.30 to 0.0.33.
 
 ## 0.0.9 (2026-11-14)
 
