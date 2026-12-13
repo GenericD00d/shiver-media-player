@@ -63,11 +63,11 @@ SECURITY.md explains why each one matters.
 
 | Rule | Enforced in | Tested by |
 |---|---|---|
-| A link must be a full http(s) URL, and reaches yt-dlp after `--`, so it can never be read as an option | `play` in `src/server/index.ts`, `resolveMedia` in `src/server/media.ts` | Review |
+| A link must be a full http(s) URL, and reaches yt-dlp after `--`, so it can never be read as an option | `play` in `src/server/index.ts`, `resolveMedia` in `src/server/media.ts` | `src/server/rules.test.ts` |
 | ffmpeg may read only http and https, so a page can never point it at a file on the server | `sourceArgs` in `src/server/media.ts` (`-protocol_whitelist`) | `src/server/media.test.ts` |
 | Media URLs yt-dlp resolves are used only if they are http(s) | `toInput` in `src/server/media.ts` | `src/server/media.test.ts` |
 | The proxy setting is a plain `http://` or `socks5://` address, or playback fails rather than quietly bypassing it | `PROXY_URL` in `src/server/proxy.ts` | `src/server/proxy.test.ts` |
-| Every action states the permission it needs | `src/server/index.ts` | Review |
+| Every action states the permission it needs | `src/server/index.ts` | `src/server/rules.test.ts` |
 | No more than the set number of channels stream at once, and a member can start only so many videos a minute | `play` in `src/server/index.ts`, `src/server/limits.ts` | `src/server/limits.test.ts` |
 | Titles shown to viewers lose invisible and direction-changing marks | `parseYtDlpInfo`, `src/server/text.ts` | `src/server/text.test.ts` |
 | Addresses on the server's own network are refused by `isPrivateAddress`, which keeps the companion plugin's test vectors | `src/server/addresses.ts` | `src/server/addresses.test.ts` |
