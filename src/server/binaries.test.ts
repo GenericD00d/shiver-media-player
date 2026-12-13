@@ -3,7 +3,8 @@ import { createHash } from "crypto";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
-import { download, latestYtDlpPin, setBinDir } from "./media";
+import { deflateRawSync } from "zlib";
+import { download, latestYtDlpPin, setBinDir, unzipEntry } from "./media";
 
 // a local download server, standing in for GitHub's release pages
 const program = new TextEncoder().encode("#!/bin/sh\necho yt-dlp\n");
@@ -51,10 +52,66 @@ test("an update needs a matching SHA2-256SUMS line", async () => {
 
 test("the pinned downloads are fixed releases with a hash each", async () => {
   const source = await Bun.file(path.join(import.meta.dir, "media.ts")).text();
-  const pins = [...source.matchAll(/url: `\$\{(?:YT_DLP|FFMPEG)\}[^`]+`, sha256: "([0-9a-f]+)"/g)];
+  const pins = [...source.matchAll(/url: `\$\{(?:YT_DLP|FFMPEG|DENO)\}[^`]+`, sha256: "([0-9a-f]+)"/g)];
 
-  expect(pins).toHaveLength(6);
+  expect(pins).toHaveLength(9);
   for (const [, hash] of pins) expect(hash).toMatch(/^[0-9a-f]{64}$/);
-  expect(source).not.toMatch(/releases\/latest\/download\/(ffmpeg|yt-dlp)/);
+  expect(source).not.toMatch(/releases\/latest\/download\/(ffmpeg|yt-dlp|deno)/);
   expect(source).not.toContain("nightly");
+});
+
+/** A zip with the given files, the first stored and the rest deflated, as Deno's releases are. */
+const makeZip = (files: Record<string, Uint8Array>) => {
+  const parts: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+
+  Object.entries(files).forEach(([name, data], i) => {
+    const method = i === 0 ? 0 : 8;
+    const body = method === 8 ? new Uint8Array(deflateRawSync(data)) : data;
+    const n = new TextEncoder().encode(name);
+    const local = new Uint8Array(30 + n.length);
+    const lv = new DataView(local.buffer);
+
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(8, method, true);
+    lv.setUint32(18, body.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, n.length, true);
+    local.set(n, 30);
+
+    const c = new Uint8Array(46 + n.length);
+    const cv = new DataView(c.buffer);
+
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(10, method, true);
+    cv.setUint32(20, body.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, n.length, true);
+    cv.setUint32(42, offset, true);
+    c.set(n, 46);
+    parts.push(local, body);
+    central.push(c);
+    offset += local.length + body.length;
+  });
+  const size = central.reduce((t, c) => t + c.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(10, central.length, true);
+  ev.setUint32(12, size, true);
+  ev.setUint32(16, offset, true);
+
+  return new Uint8Array(Buffer.concat([...parts, ...central, end]));
+};
+
+test("a program is found inside a zip, stored or deflated", () => {
+  const deno = new TextEncoder().encode("deno ".repeat(1000));
+  const zip = makeZip({ "README.md": new TextEncoder().encode("hi"), deno });
+
+  expect(unzipEntry(zip, "deno")).toEqual(deno);
+  expect(unzipEntry(makeZip({ deno }), "deno")).toEqual(deno);
+  expect(() => unzipEntry(zip, "ffmpeg")).toThrow("not found");
+  expect(() => unzipEntry(new Uint8Array(10), "deno")).toThrow();
 });

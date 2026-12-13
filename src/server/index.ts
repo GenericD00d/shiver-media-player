@@ -356,6 +356,7 @@ const onLoad = async (c: TCtx) => {
   // fetched in the background, so the first play does not wait on a download
   getBinary("ffmpeg", c.logger).catch((err) => c.logger.error("ffmpeg unavailable:", String(err)));
   getBinary("yt-dlp", c.logger).catch((err) => c.logger.error("yt-dlp unavailable:", String(err)));
+  getBinary("deno", c.logger).catch((err) => c.logger.error("Deno unavailable:", String(err)));
 
   const s = await c.settings.register([
     {

@@ -1,11 +1,12 @@
 import { createHash } from "crypto";
 import fs from "fs/promises";
 import path from "path";
+import { inflateRawSync } from "zlib";
 import { cleanTitle } from "./text";
 
 type TLogger = { log: (...m: unknown[]) => void; error: (...m: unknown[]) => void };
 
-type TBinary = "ffmpeg" | "yt-dlp";
+type TBinary = "ffmpeg" | "yt-dlp" | "deno";
 
 /** One thing ffmpeg reads: the url yt-dlp resolved, and the headers the site wants with it. */
 type TInput = { url: string; headers: Record<string, string> };
@@ -32,23 +33,27 @@ type TPin = { url: string; sha256: string };
  * Bumping a pin: RELEASING.md, "Bumping the binary pins". yt-dlp's hashes come from the release's
  * own SHA2-256SUMS. plugin-binaries (the ffmpeg builds Sharkord's own music-bot and iptv plugins
  * download) publishes no checksums, so its hashes are trust on first use: taken from a download
- * on the day they were pinned (SECURITY.md).
+ * on the day they were pinned (SECURITY.md). Deno's come from the .sha256sum file beside each zip.
  */
 const YT_DLP = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/";
 const FFMPEG = "https://github.com/diogomartino/plugin-binaries/releases/download/0.0.1/";
+const DENO = "https://github.com/denoland/deno/releases/download/v2.9.8/";
 
 const DOWNLOADS: Record<string, Record<TBinary, TPin>> = {
   linux_x64: {
     ffmpeg: { url: `${FFMPEG}ffmpeg-linux-x64.tar.gz`, sha256: "da7f697fc9eaf4c878d4fc7d2dde589538b6856467aa81890afaab0a28114b42" },
     "yt-dlp": { url: `${YT_DLP}yt-dlp_linux`, sha256: "767ba9dce7052aa196f8b12652f433d76de128ba168966fa84b6394d5e6c6795" },
+    deno: { url: `${DENO}deno-x86_64-unknown-linux-gnu.zip`, sha256: "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609" },
   },
   linux_arm64: {
     ffmpeg: { url: `${FFMPEG}ffmpeg-linux-arm64.tar.gz`, sha256: "4fc0b07bf69dbaf189eb6f952601a80c2eaa48556e27119a1c5d04defc79c827" },
     "yt-dlp": { url: `${YT_DLP}yt-dlp_linux_aarch64`, sha256: "e87e9533e89fe5889abaa21f5114dfe7756d6aa6219b83551add04d48b18e483" },
+    deno: { url: `${DENO}deno-aarch64-unknown-linux-gnu.zip`, sha256: "d49596c20b9788cf8f5d8ddf644103d4bde56ed239753f0bdb92ba9361d51905" },
   },
   win32_x64: {
     ffmpeg: { url: `${FFMPEG}ffmpeg-win64.tar.gz`, sha256: "9099d52959ca4d62162551767856bd81c7dd881a29fa91e6d7ac9d955a6cd4c4" },
     "yt-dlp": { url: `${YT_DLP}yt-dlp.exe`, sha256: "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d" },
+    deno: { url: `${DENO}deno-x86_64-pc-windows-msvc.zip`, sha256: "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf" },
   },
 };
 
@@ -61,6 +66,43 @@ const binaries = new Map<TBinary, Promise<string>>();
 const setBinDir = (dir: string) => {
   binDir = dir;
   binaries.clear();
+};
+
+/**
+ * One file out of a zip, by its base name: stored or deflated, no zip64. Only ever given bytes whose
+ * SHA-256 was already checked against a pin, so it trusts the archive's own offsets.
+ */
+const unzipEntry = (zip: Uint8Array, name: string): Uint8Array => {
+  const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  let end = zip.length - 22;
+
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error("not a zip file");
+
+  let at = v.getUint32(end + 16, true);
+
+  for (let i = v.getUint16(end + 10, true); i > 0; i--) {
+    if (v.getUint32(at, true) !== 0x02014b50) throw new Error("damaged zip file");
+
+    const method = v.getUint16(at + 10, true);
+    const size = v.getUint32(at + 20, true);
+    const unpacked = v.getUint32(at + 24, true);
+    const nameLen = v.getUint16(at + 28, true);
+    const entry = new TextDecoder().decode(zip.subarray(at + 46, at + 46 + nameLen));
+    const local = v.getUint32(at + 42, true);
+
+    if (path.posix.basename(entry) === name) {
+      const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      const body = zip.subarray(start, start + size);
+      const data = method === 0 ? body : method === 8 ? new Uint8Array(inflateRawSync(body)) : null;
+
+      if (!data || data.length !== unpacked) throw new Error(`can't unpack ${entry} from the zip file`);
+
+      return data;
+    }
+    at += 46 + nameLen + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+  }
+  throw new Error(`${name} not found in the zip file`);
 };
 
 const download = async (name: TBinary, logger: TLogger, pin?: TPin): Promise<string> => {
@@ -104,6 +146,8 @@ const download = async (name: TBinary, logger: TLogger, pin?: TPin): Promise<str
       if (!found) throw new Error(`${name} not found inside ${url}`);
 
       staged = path.join(tmp, found);
+    } else if (url.endsWith(".zip")) {
+      await Bun.write(staged, unzipEntry(bytes, exe(name)));
     } else {
       await Bun.write(staged, bytes);
     }
@@ -266,13 +310,13 @@ const ytDlpArgs = (
     // YouTube's JS challenge unlocks its TV client. Some servers get 403s on that
     // client's links, so the fallback skips the challenge and gets another client.
     //
-    // The challenge needs a JavaScript runtime, and a server rarely has `bun` on its PATH: Sharkord
-    // is one compiled Bun program. So yt-dlp is pointed at that program, which runs as plain `bun`
-    // with BUN_BE_BUN=1 (set where yt-dlp is started). Without it, yt-dlp finds no runtime, and
-    // YouTube's links play from the start but refuse the range requests a seek or resume makes.
-    ...(opts.fallback
-      ? ["--no-js-runtimes", "--no-cache-dir"]
-      : ["--js-runtimes", `bun:${opts.jsRuntime ?? process.execPath}`, ...(opts.cacheDir ? ["--cache-dir", opts.cacheDir] : [])]),
+    // The challenge is YouTube's own JavaScript, so it runs in the pinned Deno, which yt-dlp starts
+    // with no file, network or environment access. The list is cleared first so nothing else on
+    // the server is picked. Without a runtime, YouTube's links play from the start but refuse the
+    // range requests a seek or resume makes.
+    "--no-js-runtimes",
+    ...(opts.jsRuntime && !opts.fallback ? ["--js-runtimes", `deno:${opts.jsRuntime}`] : []),
+    ...(opts.fallback ? ["--no-cache-dir"] : opts.cacheDir ? ["--cache-dir", opts.cacheDir] : []),
     // h264/aac first: cheapest to decode, and the most widely supported
     "-f",
     `bv*[height<=${h}][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=${h}]+ba/b[height<=${h}]/bv*+ba/b`,
@@ -298,8 +342,6 @@ const ytDlpEnv = (home: string, from: Record<string, string | undefined> = proce
   const env: Record<string, string> = {};
 
   for (const [k, v] of Object.entries(from)) if (v !== undefined && KEEP_ENV.has(k.toUpperCase())) env[k] = v;
-  // BUN_BE_BUN makes the Sharkord executable act as the `bun` CLI when yt-dlp runs it (see ytDlpArgs)
-  env.BUN_BE_BUN = "1";
   // a home of its own in the plugin's folder, for anything that still looks there
   env.HOME = home;
 
@@ -310,6 +352,12 @@ const resolveMedia = async (sourceUrl: string, opts: TResolveOptions): Promise<T
   if (!HTTP_URL.test(sourceUrl)) throw new Error("Paste an http(s) link.");
 
   const ytDlp = await getBinary("yt-dlp", opts.logger);
+  // without Deno a video still plays, but YouTube's links can't seek, so it's not worth failing over
+  const deno = await getBinary("deno", opts.logger).catch((err) => {
+    opts.logger.error("Deno unavailable, so YouTube links won't seek:", String(err));
+
+    return undefined;
+  });
   const cookies = path.join(binDir, "cookies.txt");
   const cacheDir = path.join(binDir, "cache");
 
@@ -318,7 +366,7 @@ const resolveMedia = async (sourceUrl: string, opts: TResolveOptions): Promise<T
   const proc = Bun.spawn(
     [
       ytDlp,
-      ...ytDlpArgs(sourceUrl, { ...opts, cookies: (await fs.exists(cookies)) ? cookies : undefined, cacheDir }),
+      ...ytDlpArgs(sourceUrl, { ...opts, cookies: (await fs.exists(cookies)) ? cookies : undefined, cacheDir, jsRuntime: deno }),
     ],
     { stdin: "ignore", stdout: "pipe", stderr: "pipe", env: ytDlpEnv(cacheDir) },
   );
@@ -576,6 +624,7 @@ export {
   parseYtDlpInfo,
   resolveMedia,
   setBinDir,
+  unzipEntry,
   updateYtDlp,
   VIDEO_PT,
   ytDlpArgs,

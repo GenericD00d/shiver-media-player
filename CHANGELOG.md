@@ -6,6 +6,11 @@ Entries up to 0.0.6 were reconstructed from the commit history on 2026-11-13.
 
 ### Security
 
+- YouTube's challenge script, which yt-dlp runs so videos can seek, now runs in a pinned Deno with no
+  access to the server's files, network or environment, instead of the Sharkord executable acting
+  as Bun, which has no sandbox. The plugin downloads Deno 2.9.8 on first load, checked against its
+  SHA-256 like yt-dlp and ffmpeg.
+
 - yt-dlp no longer reads config files or Python plugins from the server's folders, keeps its cache
   in the plugin's `bin` folder, and starts with only the environment it needs, so secrets set for
   Sharkord don't reach it.
