@@ -46,7 +46,8 @@ install it from the server's plugins. By hand:
 3. Copy that folder into your server's plugins directory, then enable it under
    Server Settings → Plugins.
 
-On first load the plugin downloads `ffmpeg` and `yt-dlp` into
+On first load the plugin downloads `ffmpeg`, `yt-dlp` and `deno` (which runs
+YouTube's challenge script for yt-dlp, with no access to files or the network) into
 `<data-dir>/plugin-data/shiver-media-player/bin` (Linux x64/arm64, Windows x64).
 Each download is a fixed release, checked against its SHA-256 before it is ever
 run; a file that doesn't match is thrown away and playback says so.

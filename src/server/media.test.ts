@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { buildFfmpegArgs, parseProbe, parseYtDlpInfo, ytDlpArgs } from "./media";
+import { buildFfmpegArgs, parseProbe, parseYtDlpInfo, ytDlpArgs, ytDlpEnv } from "./media";
 
 const base = { maxHeight: 720, videoBitrate: "2500k", guard: "http://shiver:x@127.0.0.1:1", rtpHost: "127.0.0.1", videoPort: 1000, audioPort: 2000, videoSsrc: 1, audioSsrc: 2 };
 
@@ -72,18 +72,56 @@ test("probing a direct file reads its real tracks and length", () => {
   expect(parseProbe("  Duration: N/A\n").durationSec).toBeNull();
 });
 
-test("yt-dlp solves YouTube's challenge with the running executable as bun, unless falling back", () => {
+test("yt-dlp solves YouTube's challenge in the pinned Deno only, and in nothing without it", () => {
   const opts = { maxHeight: 720, guard: "http://shiver:x@127.0.0.1:1" };
   const runtime = (args: string[]) => args[args.indexOf("--js-runtimes") + 1];
+  const args = ytDlpArgs("https://y", { ...opts, jsRuntime: "/data/bin/deno" });
 
-  expect(runtime(ytDlpArgs("https://y", opts))).toBe(`bun:${process.execPath}`);
+  expect(runtime(args)).toBe("deno:/data/bin/deno");
+  // cleared first, so no other runtime on the server is ever picked
+  expect(args.indexOf("--no-js-runtimes")).toBeLessThan(args.indexOf("--js-runtimes"));
+  expect(args.join(" ")).not.toContain("bun");
   // a Windows path keeps its drive letter: yt-dlp splits RUNTIME:PATH at the first colon
-  expect(runtime(ytDlpArgs("https://y", { ...opts, jsRuntime: "C:\Sharkord\sharkord.exe" }))).toBe("bun:C:\Sharkord\sharkord.exe");
+  expect(runtime(ytDlpArgs("https://y", { ...opts, jsRuntime: "C:\data\bin\deno.exe" }))).toBe("deno:C:\data\bin\deno.exe");
 
-  const fallback = ytDlpArgs("https://y", { ...opts, fallback: true });
+  for (const none of [ytDlpArgs("https://y", opts), ytDlpArgs("https://y", { ...opts, jsRuntime: "/data/bin/deno", fallback: true })]) {
+    expect(none).toContain("--no-js-runtimes");
+    expect(none).not.toContain("--js-runtimes");
+  }
+});
 
-  expect(fallback).toContain("--no-js-runtimes");
-  expect(fallback).not.toContain("--js-runtimes");
+test("yt-dlp ignores config files and plugin folders, and caches in the plugin's folder", () => {
+  const opts = { maxHeight: 720, guard: "http://shiver:x@127.0.0.1:1", cacheDir: "/data/bin/cache", jsRuntime: "/data/bin/deno" };
+
+  for (const args of [ytDlpArgs("https://y", opts), ytDlpArgs("https://y", { ...opts, fallback: true })]) {
+    const end = args.indexOf("--");
+
+    expect(args.indexOf("--ignore-config")).toBeGreaterThanOrEqual(0);
+    expect(args.indexOf("--ignore-config")).toBeLessThan(end);
+    expect(args.indexOf("--no-plugin-dirs")).toBeGreaterThanOrEqual(0);
+    expect(args.indexOf("--no-plugin-dirs")).toBeLessThan(end);
+  }
+  const args = ytDlpArgs("https://y", opts);
+
+  expect(args[args.indexOf("--cache-dir") + 1]).toBe("/data/bin/cache");
+  expect(ytDlpArgs("https://y", { ...opts, fallback: true })).toContain("--no-cache-dir");
+});
+
+test("yt-dlp gets only the environment it needs", () => {
+  const env = ytDlpEnv("/data/bin/cache", {
+    PATH: "/usr/bin",
+    Path: "C:\Windows",
+    LANG: "C.UTF-8",
+    SystemRoot: "C:\Windows",
+    TEMP: "C:\Temp",
+    HOME: "/home/sharkord",
+    SHARKORD_OIDC_CLIENT_SECRET: "s3cret",
+    AWS_SECRET_ACCESS_KEY: "k",
+    HTTP_PROXY: "http://proxy",
+  });
+
+  expect(Object.keys(env).sort()).toEqual(["HOME", "LANG", "PATH", "Path", "SystemRoot", "TEMP"]);
+  expect(env.HOME).toBe("/data/bin/cache");
 });
 
 test("seeks fetch bounded ranges, keyframes stay small, and IPv6 hosts get brackets", () => {
