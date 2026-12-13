@@ -251,13 +251,16 @@ type TResolveOptions = {
 /** yt-dlp's arguments. Pure, so a test can check the guard is always there. */
 const ytDlpArgs = (
   sourceUrl: string,
-  opts: Omit<TResolveOptions, "logger"> & { cookies?: string; jsRuntime?: string },
+  opts: Omit<TResolveOptions, "logger"> & { cookies?: string; jsRuntime?: string; cacheDir?: string },
 ): string[] => {
   const h = opts.maxHeight;
 
   return [
     "--dump-single-json",
     "--no-playlist",
+    // only what's given here: no config files or Python plugins from the user's or the system's folders
+    "--ignore-config",
+    "--no-plugin-dirs",
     "--socket-timeout",
     "15",
     // YouTube's JS challenge unlocks its TV client. Some servers get 403s on that
@@ -267,7 +270,9 @@ const ytDlpArgs = (
     // is one compiled Bun program. So yt-dlp is pointed at that program, which runs as plain `bun`
     // with BUN_BE_BUN=1 (set where yt-dlp is started). Without it, yt-dlp finds no runtime, and
     // YouTube's links play from the start but refuse the range requests a seek or resume makes.
-    ...(opts.fallback ? ["--no-js-runtimes", "--no-cache-dir"] : ["--js-runtimes", `bun:${opts.jsRuntime ?? process.execPath}`]),
+    ...(opts.fallback
+      ? ["--no-js-runtimes", "--no-cache-dir"]
+      : ["--js-runtimes", `bun:${opts.jsRuntime ?? process.execPath}`, ...(opts.cacheDir ? ["--cache-dir", opts.cacheDir] : [])]),
     // h264/aac first: cheapest to decode, and the most widely supported
     "-f",
     `bv*[height<=${h}][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=${h}]+ba/b[height<=${h}]/bv*+ba/b`,
@@ -281,16 +286,41 @@ const ytDlpArgs = (
   ];
 };
 
+/** Environment variables yt-dlp keeps from the server's: finding programs, the locale, and what Windows needs to start one. */
+const KEEP_ENV = new Set(["PATH", "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR"]);
+
+/**
+ * yt-dlp's environment: only KEEP_ENV from the server's, so no secret set for Sharkord reaches it or the
+ * JavaScript it runs, and HOME is the plugin's cache folder. Windows names are matched in any case ("Path"). The proxy is
+ * given as --proxy.
+ */
+const ytDlpEnv = (home: string, from: Record<string, string | undefined> = process.env): Record<string, string> => {
+  const env: Record<string, string> = {};
+
+  for (const [k, v] of Object.entries(from)) if (v !== undefined && KEEP_ENV.has(k.toUpperCase())) env[k] = v;
+  // BUN_BE_BUN makes the Sharkord executable act as the `bun` CLI when yt-dlp runs it (see ytDlpArgs)
+  env.BUN_BE_BUN = "1";
+  // a home of its own in the plugin's folder, for anything that still looks there
+  env.HOME = home;
+
+  return env;
+};
+
 const resolveMedia = async (sourceUrl: string, opts: TResolveOptions): Promise<TMedia> => {
   if (!HTTP_URL.test(sourceUrl)) throw new Error("Paste an http(s) link.");
 
   const ytDlp = await getBinary("yt-dlp", opts.logger);
   const cookies = path.join(binDir, "cookies.txt");
+  const cacheDir = path.join(binDir, "cache");
+
+  await fs.mkdir(cacheDir, { recursive: true });
 
   const proc = Bun.spawn(
-    [ytDlp, ...ytDlpArgs(sourceUrl, { ...opts, cookies: (await fs.exists(cookies)) ? cookies : undefined })],
-    // BUN_BE_BUN makes the Sharkord executable act as the `bun` CLI when yt-dlp runs it (see ytDlpArgs)
-    { stdin: "ignore", stdout: "pipe", stderr: "pipe", env: { ...process.env, BUN_BE_BUN: "1" } },
+    [
+      ytDlp,
+      ...ytDlpArgs(sourceUrl, { ...opts, cookies: (await fs.exists(cookies)) ? cookies : undefined, cacheDir }),
+    ],
+    { stdin: "ignore", stdout: "pipe", stderr: "pipe", env: ytDlpEnv(cacheDir) },
   );
 
   const timer = setTimeout(() => proc.kill(), RESOLVE_TIMEOUT_MS);
@@ -549,5 +579,6 @@ export {
   updateYtDlp,
   VIDEO_PT,
   ytDlpArgs,
+  ytDlpEnv,
 };
 export type { TMedia };
