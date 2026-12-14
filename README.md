@@ -15,9 +15,9 @@ from one person's direction, review and bug reports.
   the links members paste, and runs yt-dlp and ffmpeg, which it downloads. Read
   the code before you trust a server to it. Its internal reviews are listed in
   [SECURITY.md](SECURITY.md#review-history); they are not an outside audit.
-- **Releases are checked only against a checksum published in the same
-  release**, which catches a damaged download but not a compromised account
-  ([RELEASING.md](RELEASING.md#keys)).
+- **Releases are signed with the Shiver key.** The server manager refuses one
+  without a valid signature. A release you install by hand is checked only if
+  you verify it yourself ([RELEASING.md](RELEASING.md#verifying-a-release)).
 - It is early software. Expect rough edges, and expect things to change.
 
 It is offered as-is.
@@ -116,10 +116,10 @@ grant playback to people you trust with its bandwidth.
   `/shiver-update-yt-dlp`. If YouTube keeps blocking the server's IP, export
   cookies to `<data-dir>/plugin-data/shiver-media-player/bin/cookies.txt`, or set the **Proxy** setting.
 - Errors from yt-dlp and ffmpeg are in the plugin's **Logs** tab.
-- **"No supported JavaScript runtime could be found"** in the logs: yt-dlp couldn't run YouTube's
-  challenge. From 0.0.8 the plugin runs it with
-  the Sharkord executable itself (Bun, with `BUN_BE_BUN=1`); Sharkord 0.0.31 is built with Bun
-  1.4.4, which supports that. If the warning stays, install `bun` or `deno` on the server's PATH.
+- **"Deno unavailable"** in the logs: the plugin couldn't fetch the pinned Deno
+  that runs YouTube's challenge for yt-dlp. Videos still play, but YouTube links
+  can't seek. Check that the server can reach github.com, then restart the
+  plugin, or put a `deno` binary in the plugin's `bin` folder.
 
 ## Building
 

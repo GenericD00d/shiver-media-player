@@ -89,3 +89,4 @@ enforce each line, and their tests, are in [AGENTS.md](AGENTS.md#rules-that-must
 | Date | Review | Fixed in | What it found |
 |---|---|---|---|
 | 2026-11-13 | Review of the four Shiver repos, internal and LLM-assisted | The standards work; the guard (requests to the server's network); pinned binaries | Requests could reach the server's own network (fixed: the guard); downloaded binaries weren't verified, and yt-dlp came from its nightly channel (fixed: pinned); no cap on streams (fixed); titles kept invisible marks (fixed) |
+| 2026-12-04 | Review of the four Shiver repos, internal and LLM-assisted; read only, nothing was run | `cd9bcff`, `6d74c55`, `ce1a083`, `aade8cf`, `55237d5` | YouTube's challenge script ran in Bun with no sandbox; yt-dlp read the user's config and plugin folders and got the whole environment; releases were not signed; rules marked as checked by review had no tests |
