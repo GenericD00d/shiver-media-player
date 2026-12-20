@@ -1,6 +1,6 @@
 {
   "name": "shiver-media-player",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "license": "MIT",
   "module": "src/server/index.ts",
   "type": "module",

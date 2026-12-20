@@ -89,6 +89,20 @@ with no warnings. The pinned yt-dlp 2026.10.26 failed the same challenge with De
 alike ("a.addOnDisposeCallback is not a function"), so that release is out of date with YouTube's
 player, not with Deno.
 
+## 2026-12-20: A permission of the plugin's own for controlling playback
+
+**Why:** Sharkord 0.0.35 (plugin SDK 3) dropped per-role overrides on a plugin's actions. An action
+now names a Sharkord permission, which nothing can waive, and optionally a permission the plugin
+registers, which the owner grants per role. Naming only `JOIN_VOICE_CHANNELS` would have taken away
+the owner's way to keep playback to some roles, which the README promised.
+
+**Consequences:** every action but `getState` needs `JOIN_VOICE_CHANNELS` and `control-playback`.
+The key never changes, since Sharkord stores the owner's grants by it. It is open to everyone by
+default, so nothing changes for a server that never narrowed playback; one that did has to narrow
+it again, because Sharkord 0.0.35's upgrade deletes the old action overrides and turns off any plugin
+that had one until the owner enables it again. The update command
+needs `MANAGE_PLUGINS`, which the owner can no longer open to other roles.
+
 ## Open items
 
 - yt-dlp warns that Bun 1.4 (Sharkord's) is newer than the last Bun it supports, 1.3.14. On

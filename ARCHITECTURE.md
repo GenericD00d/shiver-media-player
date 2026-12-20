@@ -49,8 +49,9 @@ manifest.json             the plugin's id, version and SDK version
 
 ## Modules
 
-- **`src/server/index.ts`**: `onLoad` registers three settings (`maxHeight`, `videoBitrate`,
-  `proxy`), the actions in `src/contract.ts`, and the `/shiver-update-yt-dlp` command. It keeps
+- **`src/server/index.ts`**: `onLoad` registers four settings (`maxHeight`, `videoBitrate`,
+  `proxy`, `maxStreams`), the `control-playback` permission, the actions in `src/contract.ts`, and
+  the `/shiver-update-yt-dlp` command. It keeps
   one `TSession` per voice channel in `sessions`: its link, its resolved media, its status and
   position, the running ffmpeg, its transports and its stream. `restart` and the `chain` on each
   session run every start, pause and seek in order. A session ends when its video ends, when it is
@@ -99,11 +100,13 @@ the way that worked is remembered.
 ## Contracts
 
 - **Actions and the pushed state**: `TSharkord` in `src/contract.ts`. `getState`, `play`, `pause`,
-  `resume`, `seek` and `stop` each answer with the channel's `TPlayerState`.
+  `resume`, `seek` and `stop` each answer with the channel's `TPlayerState`. Every action but
+  `getState` needs `JOIN_VOICE_CHANNELS` and the plugin's own `control-playback` permission, which
+  is open to everyone until the owner narrows it.
 - **The command** `/shiver-update-yt-dlp`, which needs `MANAGE_PLUGINS`.
 - **Settings**: `maxHeight` (144 to 1080), `videoBitrate` (such as `2500k`), `proxy`, `maxStreams`.
 - **Files**: `<data-dir>/plugin-data/shiver-media-player/bin/` holds the binaries and an optional
   `cookies.txt`.
 - **Releases**: `shiver-media-player-<version>.tar.gz` and `<version>.json`, plugin id
-  `shiver-media-player`, plugin SDK 2. See
+  `shiver-media-player`, plugin SDK 3, so Sharkord 0.0.35 or newer. See
   [docs/standards.md](docs/standards.md#contracts-between-the-repos).

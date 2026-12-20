@@ -2,6 +2,20 @@
 
 Entries up to 0.0.6 were reconstructed from the commit history on 2026-11-13.
 
+## 0.0.11 (2026-12-20)
+
+### Changed
+
+- **Needs Sharkord 0.0.35 or newer.** Sharkord 0.0.35 moved plugins to SDK version 3 and refuses
+  any plugin built for another version, so 0.0.10 no longer loads there, and 0.0.11 doesn't load on
+  0.0.34 or older. Built and tested against Sharkord 0.0.35's SDK (`scripts/setup.ts`).
+- Who can control playback is now the plugin's own **Control playback** permission, open to
+  everyone by default, on top of `JOIN_VOICE_CHANNELS` as before. SDK 3 dropped per-role overrides
+  on a plugin's actions, so an owner who had narrowed playback to some roles needs to set that again
+  on this permission. Sharkord 0.0.35 drops those old overrides and turns off any plugin that had
+  one, so such a server has to enable the plugin again too.
+- `/shiver-update-yt-dlp` needs `MANAGE_PLUGINS`, and an owner can no longer open it to other roles.
+
 ## 0.0.10 (2026-12-13)
 
 ### Changed

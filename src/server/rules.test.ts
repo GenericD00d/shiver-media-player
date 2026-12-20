@@ -8,15 +8,20 @@ test("every action and command that changes playback or binaries states the perm
   const blocks = source.split(/c\.(?:actions|commands)\.register\(\{/).slice(1);
   const found = blocks.map((block) => ({
     name: block.match(/name: "([^"]+)"/)?.[1],
-    requires: block.match(/^\s*requires: (Permission\.\w+)/m)?.[1],
+    native: block.match(/^\s*requiresNativePermission: (Permission\.\w+)/m)?.[1],
+    grant: block.match(/^\s*requiresPermission: (\w+)/m)?.[1],
   }));
 
   expect(found.map((f) => f.name).sort()).toEqual(["getState", "pause", "play", "resume", "seek", "shiver-update-yt-dlp", "stop"]);
-  for (const { name, requires } of found) {
-    if (name === "getState") continue;
-    expect(requires, `${name} has no requires`).toBeDefined();
+  for (const { name, native, grant } of found) {
+    if (name === "getState" || name === "shiver-update-yt-dlp") continue;
+    // the native permission can't be waived by the plugin's own grant, which the owner narrows per role
+    expect(native, `${name} has no requiresNativePermission`).toBe("Permission.JOIN_VOICE_CHANNELS");
+    expect(grant, `${name} has no requiresPermission`).toBe("CONTROL_PLAYBACK");
   }
-  expect(found.find((f) => f.name === "shiver-update-yt-dlp")?.requires).toBe("Permission.MANAGE_PLUGINS");
+  expect(found.find((f) => f.name === "shiver-update-yt-dlp")?.native).toBe("Permission.MANAGE_PLUGINS");
+  // SDK 3 refuses a requiresPermission that was never registered, so the key must be declared
+  expect(source).toMatch(/c\.permissions\.register\(\[\s*\{\s*key: CONTROL_PLAYBACK,/);
 });
 
 // AGENTS.md: "A link must be a full http(s) URL, and reaches yt-dlp after --".

@@ -31,11 +31,11 @@ enforce each line, and their tests, are in [AGENTS.md](AGENTS.md#rules-that-must
 
 | Untrusted | Where it comes in | What guards it |
 |---|---|---|
-| Links members paste | The `play` action | Full http(s) URLs only, passed to yt-dlp after `--`; only members with the plugin's voice permission can play |
+| Links members paste | The `play` action | Full http(s) URLs only, passed to yt-dlp after `--`; only members with `JOIN_VOICE_CHANNELS` and the plugin's **Control playback** permission can play |
 | The pages and media those links lead to | yt-dlp and ffmpeg | ffmpeg reads http and https only; resolved media URLs must be http(s); timeouts on resolving and probing |
 | Where those requests go | The server's network | Every request goes through the guard (`src/server/proxy.ts`), which resolves each name once, refuses it unless every address is public, and connects only to the address it checked; it wants a password made on each load |
 | The binaries it downloads | First load, and `/shiver-update-yt-dlp` | Pinned to a release and a SHA-256 each, checked before anything is written or run; an update must match its release's `SHA2-256SUMS` |
-| Members controlling playback | The actions | `JOIN_VOICE_CHANNELS`, which the owner can narrow per role; the update command needs `MANAGE_PLUGINS`; a server-wide cap on simultaneous streams and a per-member rate on plays |
+| Members controlling playback | The actions | `JOIN_VOICE_CHANNELS`, and the plugin's **Control playback** permission, which the owner can narrow per role; the update command needs `MANAGE_PLUGINS`; a server-wide cap on simultaneous streams and a per-member rate on plays |
 | YouTube's challenge script, which yt-dlp runs to unlock seeking | yt-dlp's JavaScript runtime | The pinned Deno, which yt-dlp starts with no file, network or environment permissions; no other runtime is enabled (`--no-js-runtimes` first) |
 | Titles the linked sites report | The player, for every viewer | Invisible and direction-changing marks dropped, controls turned into spaces, capped |
 

@@ -25,6 +25,9 @@ import { PROXY_URL, startGuard, type TGuard } from "./proxy";
 
 type TCtx = PluginContext<TSharkord>;
 
+/** the plugin permission every playback action needs, besides JOIN_VOICE_CHANNELS */
+const CONTROL_PLAYBACK = "control-playback";
+
 /** One video in one voice channel. Channels never share a session. */
 type TSession = {
   channelId: number;
@@ -424,6 +427,18 @@ const onLoad = async (c: TCtx) => {
     }
   });
 
+  // The owner's per-role control over who can drive playback. SDK 3 dropped per-role overrides on
+  // actions themselves, so the grant is a permission of the plugin's own, open to everyone by default,
+  // on top of JOIN_VOICE_CHANNELS, which the actions still need and the grant can't waive.
+  c.permissions.register([
+    {
+      key: CONTROL_PLAYBACK,
+      name: "Control playback",
+      description: "Play, pause, seek and stop videos in the voice channel you are in.",
+      defaultAccess: "everyone",
+    },
+  ]);
+
   c.actions.register({
     name: "getState",
     description: "What is playing in the caller's voice channel",
@@ -433,7 +448,8 @@ const onLoad = async (c: TCtx) => {
   c.actions.register({
     name: "play",
     description: "Plays a link in the caller's voice channel, replacing what was on",
-    requires: Permission.JOIN_VOICE_CHANNELS,
+    requiresPermission: CONTROL_PLAYBACK,
+    requiresNativePermission: Permission.JOIN_VOICE_CHANNELS,
     executes: async (invoker, { url }) => {
       const channelId = channelOf(invoker);
       const trimmed = String(url ?? "").trim();
@@ -477,7 +493,8 @@ const onLoad = async (c: TCtx) => {
   c.actions.register({
     name: "pause",
     description: "Pauses the video for everyone in the channel",
-    requires: Permission.JOIN_VOICE_CHANNELS,
+    requiresPermission: CONTROL_PLAYBACK,
+    requiresNativePermission: Permission.JOIN_VOICE_CHANNELS,
     executes: async (invoker) => {
       const s = sessionOf(invoker);
 
@@ -499,7 +516,8 @@ const onLoad = async (c: TCtx) => {
   c.actions.register({
     name: "resume",
     description: "Resumes the video for everyone in the channel",
-    requires: Permission.JOIN_VOICE_CHANNELS,
+    requiresPermission: CONTROL_PLAYBACK,
+    requiresNativePermission: Permission.JOIN_VOICE_CHANNELS,
     executes: async (invoker) => {
       const s = sessionOf(invoker);
 
@@ -512,7 +530,8 @@ const onLoad = async (c: TCtx) => {
   c.actions.register({
     name: "seek",
     description: "Jumps to a position for everyone in the channel",
-    requires: Permission.JOIN_VOICE_CHANNELS,
+    requiresPermission: CONTROL_PLAYBACK,
+    requiresNativePermission: Permission.JOIN_VOICE_CHANNELS,
     executes: async (invoker, { positionSec }) => {
       const s = sessionOf(invoker);
       const duration = s.media?.durationSec;
@@ -540,7 +559,8 @@ const onLoad = async (c: TCtx) => {
   c.actions.register({
     name: "stop",
     description: "Stops the video and removes it from the channel",
-    requires: Permission.JOIN_VOICE_CHANNELS,
+    requiresPermission: CONTROL_PLAYBACK,
+    requiresNativePermission: Permission.JOIN_VOICE_CHANNELS,
     executes: async (invoker) => {
       endSession(channelOf(invoker));
 
@@ -551,7 +571,7 @@ const onLoad = async (c: TCtx) => {
   c.commands.register({
     name: "shiver-update-yt-dlp",
     description: "Downloads the latest yt-dlp, for when a site stops working",
-    requires: Permission.MANAGE_PLUGINS,
+    requiresNativePermission: Permission.MANAGE_PLUGINS,
     ephemeral: true,
     executes: async () => {
       updateYtDlp(c.logger).catch((err) => c.logger.error("yt-dlp update failed:", String(err)));
