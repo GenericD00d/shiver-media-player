@@ -37,6 +37,10 @@ carries both tracks. [ARCHITECTURE.md](ARCHITECTURE.md) has the details.
 
 ## Install
 
+Needs Sharkord 0.0.35 or newer. Sharkord loads only plugins built for its own plugin SDK version,
+and 0.0.35 moved to version 3, so 0.0.11 and later don't load on 0.0.34 or older, and 0.0.10 or
+older don't load on 0.0.35.
+
 With the [Shiver Server Manager](https://github.com/GenericD00d/shiver-server-manager),
 install it from the server's plugins. By hand:
 
@@ -90,8 +94,9 @@ Playback stops by itself when the video ends or the last person leaves the chann
 
 ## Permissions
 
-The button and every control need `JOIN_VOICE_CHANNELS`, and the owner can
-narrow that per role in the plugin's permissions. `/shiver-update-yt-dlp` needs `MANAGE_PLUGINS`.
+The button and every control need `JOIN_VOICE_CHANNELS`. The controls also need the plugin's own
+**Control playback** permission, which everyone has until the owner narrows it to some roles in the
+plugin's permissions. `/shiver-update-yt-dlp` needs `MANAGE_PLUGINS`.
 
 The server fetches the link it is given, and everything that link leads to.
 Every one of those requests goes through the plugin's guard, which refuses
